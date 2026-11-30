@@ -367,5 +367,7 @@ HTML.
 | `/web-projects/vk-grants` | «Гранты ВКонтакте для проектов культуры» | GitLab `kabanovagency/vk/vk-grants`, `master`; Gatsby, в `gatsby-config.js` добавить `pathPrefix`, `gatsby build --prefix-paths` |
 | `/web-projects/vk-fandom-fest/v1` | «Фандом Фест» 2024, первая версия лендинга | GitLab `kabanovagency/vk/vk-landings`, `master`; `LANDING=fandom-fest BASE_PATH=… vite build` |
 | `/web-projects/vk-fandom-fest/v2` | «Фандом Фест» 2024, вторая версия лендинга (август 2024) | GitLab `kabanovagency/vk/vk-landings`, `master`; `LANDING=fandom-fest-v2 BASE_PATH=… vite build` |
+| `/web-projects/vk-authors/hub`, `/profile`, `/cases` | Лендинги для авторов ВКонтакте 2026: хаб, «Авторам профилей», кейсы — **предпросмотр для клиента, проект в работе** | GitLab `kabanovagency/vk/authors2026`, `staging`; корень — `vite build --base=/web-projects/vk-authors/profile/`, хаб и кейсы — то же из `src/landings/hub|cases`. После сборки: в JS пути `/img/…` и ссылка логотипа переписаны под папку, ссылки между лендингами (`vk.ru/vk_authors_profile|cases`) ведут на соседние папки, дубли шрифтов (otf/ttf/woff) удалены. Счётчики Метрики и Top.Mail.Ru **оставлены** — клиент проверяет по ним разметку |
 
 У всех сайтов витрины пути переписаны под свою папку, счётчики клиента убраны, стоит `noindex`.
+Исключение — `vk-authors`: это предпросмотр незапущенного проекта, счётчики там рабочие.
