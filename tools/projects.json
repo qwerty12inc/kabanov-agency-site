@@ -20,5 +20,27 @@
       "description": "We produced an AI video for VK and Frank by Basta in two weeks. We storyboarded the video, animated the scenes, cleaned up visual artifacts, and handled the sound design.",
       "alt": "A frame from the AI video for VK and Frank by Basta: a burger with cheese and berry sauce on a tray with the Frank logo."
     }
+  },
+  "listee": {
+    "id": "Ls7tEe4Qk",
+    "createdAt": "2026-12-08T12:00:00Z",
+    "template": "yango-banners",
+    "client": "Listee",
+    "categories": [
+      "qLvXgRZyM",
+      "gMcTeXiqI"
+    ],
+    "video": "",
+    "cover": "tools/covers/listee.webp",
+    "ru": {
+      "title": "Listee • Перформанс паки",
+      "description": "Сгенерировали статику и видео и собрали перформанс-паки  для Listee с локализацией  на разные языки.",
+      "alt": "Набор рекламных баннеров Listee на русском и узбекском языках: креативы о товарах, услугах и мастерах на голубом фоне."
+    },
+    "en": {
+      "title": "Listee • Performance Packages",
+      "description": "Generated static content and videos, and assembled performance packs for Listee with localization in multiple languages.",
+      "alt": "A set of Listee ad banners in Russian and Uzbek: creatives about goods, services and tradespeople on a light blue background."
+    }
   }
 }

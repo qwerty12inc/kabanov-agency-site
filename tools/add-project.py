@@ -372,6 +372,14 @@ def build_pages(slug, spec, cover, cms_result):
         head = rep(head, esc(old[TITLE]), esc(L['title']))  # title, og:title, twitter:title
         head = rep(head, f'{HOST}{old_img["src"]}', f'{HOST}{cover["src"]}')  # og:image, twitter:image
         head = rep(head, f'/projects/{tslug}"', f'/projects/{slug}"')  # canonical, og:url, hreflang
+        # кейс-образец с картинкой вместо ролика: она есть и в готовой разметке
+        if f'src="{old_img["src"]}"' in head:
+            head = head.replace(f'srcset="{esc(old_img["srcSet"])}"', f'srcset="{esc(cover["srcSet"])}"')
+            head = head.replace(f'src="{old_img["src"]}"', f'src="{cover["src"]}"')
+            head = head.replace(f'width="{old_img["pixelWidth"]}" height="{old_img["pixelHeight"]}" sizes=',
+                                f'width="{cover["pixelWidth"]}" height="{cover["pixelHeight"]}" sizes=')
+            if old_img.get('alt'):
+                head = head.replace(f'alt="{esc(old_img["alt"])}"', f'alt="{esc(L.get("alt", ""))}"')
         head = rep(head, f'&quot;cUGfm0XTC&quot;:&quot;{tslug}&quot;', f'&quot;cUGfm0XTC&quot;:&quot;{slug}&quot;', 1)
         head = rep(head, f'&quot;collectionItemId&quot;:&quot;{tid}&quot;', f'&quot;collectionItemId&quot;:&quot;{spec["id"]}&quot;', 1)
         head, n = replace_split_title(head, old[TITLE], L['title'])
@@ -384,7 +392,7 @@ def build_pages(slug, spec, cover, cms_result):
         page = head + blob + tail
         # от образца ничего не должно остаться — ни в разметке, ни в блоке данных
         stem = old_img['src'].rsplit('/', 1)[1].split('~')[0]
-        for leftover in (tslug, tid, stem, esc(old[TITLE]), old[TITLE], esc(old[DESC]), old[VIDEO].rsplit('/', 1)[1]):
+        for leftover in (tslug, tid, stem, esc(old[TITLE]), old[TITLE], esc(old[DESC]), old[VIDEO].rsplit('/', 1)[-1]):  # у кейса без ролика поле пустое
             if leftover and leftover in page:
                 raise ValueError(f'{tpl_path} → {slug}: от образца осталось «{leftover}»')
 
@@ -578,7 +586,7 @@ def main():
             refresh_cards(slug, before)
         # и при добавлении, и при обновлении: категории, где кейса ещё нет (например, добавили категорию)
         patch_categories(slug, spec, cover, res)
-        if videos.get(slug) != spec['video']:
+        if spec['video'] and videos.get(slug) != spec['video']:
             videos[slug] = spec['video']
             VIDEOS.write_text(json.dumps(videos, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
