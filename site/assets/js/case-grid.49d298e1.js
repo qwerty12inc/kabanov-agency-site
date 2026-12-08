@@ -26,7 +26,7 @@
 [data-case-grid] .cg-in{position:absolute;inset:0;overflow:hidden}
 [data-case-grid] .cg-col{position:absolute;top:0}
 [data-case-grid] .cg-track{display:flex;flex-direction:column;will-change:transform;animation:cg-up linear infinite}
-[data-case-grid] img{display:block;width:100%;height:auto;border-radius:12px}
+[data-case-grid] img{display:block;width:100%;height:auto;border-radius:12px;transform:translateZ(0);backface-visibility:hidden;will-change:transform}
 @keyframes cg-up{to{transform:translate3d(0,-50%,0)}}
 @media (prefers-reduced-motion:reduce){[data-case-grid] .cg-track{animation-play-state:paused}}`;
   const pct = (a, b) => (a / b * 100).toFixed(4) + '%';
@@ -61,7 +61,7 @@
       track.style.animationDelay = (-(((len - c.start) / len + c.shift) % 1) * g.period).toFixed(3) + 's';
       for (let rep = 0; rep < 2; rep++) c.tiles.forEach(([w, h], i) => {
         const img = document.createElement('img');
-        img.alt = ''; img.decoding = 'async'; img.width = w; img.height = h;
+        img.alt = ''; img.decoding = 'sync'; img.loading = 'eager'; img.width = w; img.height = h;
         img.src = g.dir + c.id + String(i + 1).padStart(2, '0') + '.webp';
         img.style.marginBottom = pct(c.gap, c.width);          // проценты у margin считаются от ширины колонки
         img.style.borderRadius = (g.radius / g.frame * 100).toFixed(3) + 'cqw';
