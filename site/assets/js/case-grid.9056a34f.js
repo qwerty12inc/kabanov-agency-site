@@ -3,12 +3,14 @@
    Геометрия взята из макета 1200×1500: left/width колонок, зазор и стартовый сдвиг — в его пикселях.
    wide — раскладка для широкого экрана (блок там 16:9): те же колонки повторяются repeat раз в ряд,
    повтор сдвинут на полкруга, чтобы одинаковые баннеры не стояли рядом; margin и gapX — поля и зазор между колонками.
+   narrow — то же для телефона. bg: 'page' — без своего фона, виден фон страницы (картинка блока прячется); fade — сколько процентов высоты сверху и снизу
+   уходит в прозрачность.
    phoneRatio — пропорции блока на телефоне (до 810px); на широком экране блок остаётся как у картинки.
    Плитки лежат в dir как <колонка><номер>.webp; tiles — их размеры [ширина, высота] по порядку. */
 (() => {
   const GRIDS = {
     'yango-banners': {
-      dir: '/assets/images/yango-grid.b28863ce/', phoneRatio: '1200 / 1500', wide: { repeat: 2, margin: 66.78, gapX: 34 }, frame: 1200, bg: '#c2c2c2', period: 32, radius: 21.9,
+      dir: '/assets/images/yango-grid.b28863ce/', phoneRatio: '1200 / 1500', wide: { repeat: 2, margin: 0, gapX: 34 }, narrow: { repeat: 1, margin: 0, gapX: 34 }, frame: 1200, bg: 'page', fade: 14, period: 32, radius: 21.9,
       cols: [
         { id: 'l', left: 66.78, width: 353.655, gap: 33.487, start: 123,
           tiles: [[707, 364], [707, 872], [707, 370], [707, 882], [707, 372], [707, 882], [707, 374], [707, 880], [707, 368], [707, 882], [707, 398], [707, 885]] },
@@ -21,6 +23,7 @@
   };
   const CSS = `
 [data-case-grid]{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:inline-size}
+[data-case-grid] .cg-in{position:absolute;inset:0;overflow:hidden}
 [data-case-grid] .cg-col{position:absolute;top:0}
 [data-case-grid] .cg-track{display:flex;flex-direction:column;will-change:transform;animation:cg-up linear infinite}
 [data-case-grid] img{display:block;width:100%;height:auto;border-radius:12px}
@@ -28,16 +31,24 @@
 @media (prefers-reduced-motion:reduce){[data-case-grid] .cg-track{animation-play-state:paused}}`;
   const pct = (a, b) => (a / b * 100).toFixed(4) + '%';
   const layout = (g, wide) => {
-    if (!wide || !g.wide) return { frame: g.frame, cols: g.cols.map((c) => ({ ...c, shift: 0 })) };
-    const cols = []; let x = g.wide.margin;
-    for (let r = 0; r < g.wide.repeat; r++) for (const c of g.cols) {
-      cols.push({ ...c, left: x, shift: r / g.wide.repeat }); x += c.width + g.wide.gapX;
+    const w = wide ? g.wide : g.narrow;
+    if (!w) return { frame: g.frame, cols: g.cols.map((c) => ({ ...c, shift: 0 })) };
+    const cols = []; let x = w.margin;
+    for (let r = 0; r < w.repeat; r++) for (const c of g.cols) {
+      cols.push({ ...c, left: x, shift: r / w.repeat }); x += c.width + w.gapX;
     }
-    return { frame: x - g.wide.gapX + g.wide.margin, cols };
+    return { frame: x - w.gapX + w.margin, cols };
   };
-  const build = (key, g, wide) => {
-    const root = document.createElement('div');
-    root.dataset.caseGrid = key; root.setAttribute('aria-hidden', 'true'); root.style.background = g.bg;
+  const build = (key, g, wide, box) => {
+    const outer = document.createElement('div');
+    outer.dataset.caseGrid = key; outer.setAttribute('aria-hidden', 'true');
+    if (g.bg !== 'page') outer.style.background = g.bg;
+    const root = document.createElement('div'); root.className = 'cg-in';
+    if (g.fade) {
+      const m = `linear-gradient(to bottom,transparent 0,#000 ${g.fade}%,#000 ${100 - g.fade}%,transparent 100%)`;
+      root.style.webkitMaskImage = m; root.style.maskImage = m;
+    }
+    outer.appendChild(root);
     const lay = layout(g, wide);
     g = { ...g, frame: lay.frame };
     for (const c of lay.cols) {
@@ -58,12 +69,14 @@
       });
       col.appendChild(track); root.appendChild(col);
     }
-    return root;
+    return outer;
   };
   const clear = (box) => {
     const old = box.querySelector('[data-case-grid]');
     if (!old) return;
     old.remove(); shape(box, '');
+    if ('cgBg' in box.dataset) { box.style.background = box.dataset.cgBg; delete box.dataset.cgBg; }
+    box.querySelectorAll('[data-cg-hid]').forEach((ch) => { ch.style.visibility = ''; delete ch.dataset.cgHid; });
   };
   // Пропорции блока задаёт сам сайт (строчным стилем), поэтому свои ставим поверх и возвращаем как было.
   const shape = (box, ratio) => {
@@ -91,7 +104,11 @@
       if (!document.getElementById('case-grid-css')) {
         const st = document.createElement('style'); st.id = 'case-grid-css'; st.textContent = CSS; document.head.appendChild(st);
       }
-      box.appendChild(build(key, g, !phone.matches));
+      if (g.bg === 'page') {                           // прячем картинку и подложку блока — остаётся фон страницы
+        box.dataset.cgBg = box.style.background; box.style.background = 'transparent';
+        [...box.children].forEach((ch) => { ch.dataset.cgHid = '1'; ch.style.visibility = 'hidden'; });
+      }
+      box.appendChild(build(key, g, !phone.matches, box));
     });
   };
   tick(); setInterval(tick, 500);
