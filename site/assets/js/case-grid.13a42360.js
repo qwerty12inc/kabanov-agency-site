@@ -40,7 +40,6 @@
   const CSS = `
 [data-case-grid]{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:inline-size}
 [data-case-grid] .cg-in{position:absolute;inset:0;overflow:hidden}
-[data-case-grid] .cg-in{transition:opacity .25s}
 [data-case-grid] .cg-sw{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:auto}
 [data-case-grid] .cg-sw button{font:inherit;font-size:16px;line-height:1;padding:10px 20px;border-radius:999px;border:1px solid rgba(43,49,51,.25);background:transparent;color:#2b3133;cursor:pointer;transition:background .2s,color .2s}
 [data-case-grid] .cg-sw button[aria-pressed="true"]{background:#2b3133;border-color:#2b3133;color:#fff}
@@ -82,14 +81,45 @@
       const b = document.createElement('button'); b.type = 'button'; b.textContent = st.label;
       b.addEventListener('click', () => {
         if (b.getAttribute('aria-pressed') === 'true') return;
-        root.style.opacity = '0';
-        setTimeout(() => { show(i); root.style.opacity = ''; }, 250);
+        chosen[key.split(':')[0]] = i;
+        [...sw.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i ? 'true' : 'false'));
+        swap(root, st);
       });
       sw.appendChild(b);
     });
     outer.appendChild(sw);
     show(chosen[key.split(':')[0]] || 0);
     return outer;
+  };
+  // Смена набора без остановки ленты: плитки в кадре меняются по очереди, волной сверху слева,
+  // каждая — когда её новая картинка уже загружена; те, что за кадром, меняются сразу.
+  let swapNo = 0;
+  const swap = (root, st) => {
+    const no = ++swapNo, box = root.getBoundingClientRect();
+    const url = (im) => st.dir + im.dataset.tile + '.webp';
+    const seen = [], rest = [];
+    root.querySelectorAll('img').forEach((im) => {
+      const r = im.getBoundingClientRect();
+      (r.bottom > box.top && r.top < box.bottom ? seen : rest).push([im, r.top - box.top + (r.left - box.left) * 0.35]);
+    });
+    seen.sort((a, b) => a[1] - b[1]).forEach(([im], k) => setTimeout(() => {
+      if (no !== swapNo) return;
+      const pre = new Image();
+      const go = () => {
+        if (no !== swapNo) return;
+        im.style.transition = 'opacity .14s'; im.style.opacity = '0';
+        setTimeout(() => {
+          if (no !== swapNo) return;
+          delete im.dataset.src; im.src = pre.src;
+          (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { im.style.opacity = '1'; });
+        }, 140);
+      };
+      pre.onload = go; pre.onerror = go; pre.src = url(im);
+    }, k * 45));
+    setTimeout(() => {
+      if (no !== swapNo) return;
+      rest.forEach(([im]) => { if (im.dataset.src) im.dataset.src = url(im); else im.src = url(im); });
+    }, seen.length * 45 + 300);
   };
   const chosen = {};                                    // какой набор выбран — чтобы не сбрасывался при перестройке
   const withSet = (g, st) => ({ ...g, dir: st.dir, cols: g.cols.map((c) => ({ ...c, tiles: st.tiles[c.id] })) });
@@ -107,7 +137,8 @@
       for (let rep = 0; rep < 2; rep++) c.tiles.forEach(([w, h], i) => {
         const img = document.createElement('img');
         img.alt = ''; img.decoding = 'sync'; img.loading = 'eager'; img.width = w; img.height = h;
-        img.dataset.src = g.dir + c.id + String(i + 1).padStart(2, '0') + '.webp';
+        img.dataset.tile = c.id + String(i + 1).padStart(2, '0');
+        img.dataset.src = g.dir + img.dataset.tile + '.webp';
         img.addEventListener('load', () => { img.style.opacity = '1'; }, { once: true });
         img.style.marginBottom = pct(c.gap, c.width);          // проценты у margin считаются от ширины колонки
         img.style.borderRadius = (g.radius / g.frame * 100).toFixed(3) + 'cqw';

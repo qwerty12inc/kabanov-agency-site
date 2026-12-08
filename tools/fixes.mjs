@@ -10,7 +10,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-import { HIDDEN_CASES, hideScript } from './hidden.mjs';
+import { HIDDEN_CASES, HOME_HIDDEN, hideScript } from './hidden.mjs';
 
 const ROOT = 'site';
 const MARK_OPEN = '<!-- правки копии -->';
@@ -145,6 +145,15 @@ const HIDE_IN_QUERIES = {
   html: `<script>${hideScript()}</script>`,
 };
 
+// Только главная: тот же приём, но со своим списком. Скрипт идёт после общего и
+// переопределяет window.__kdaHide — на остальных страницах список прежний.
+const HIDE_ON_HOME = {
+  name: 'кейсы, скрытые только на главной',
+  match: (file) => HOME_HIDDEN.length > 0 && /(^|\/)site\/(en\/)?index\.html$/.test(file.replace(/\\/g, '/')),
+  css: `${HOME_HIDDEN.map((slug) => `html a[href$="/${slug}"]`).join(',')}{display:none!important}`,
+  html: `<script>${hideScript(HOME_HIDDEN)}</script>`,
+};
+
 const NOINDEX_HIDDEN = {
   name: 'скрытые кейсы: запрет индексации',
   match: (file) => HIDDEN_CASES.some((slug) => file.replace(/\\/g, '/').endsWith(`/projects/${slug}/index.html`)),
@@ -205,7 +214,7 @@ const HAGRID_TEXT = {
   ).join('\n'),
 };
 
-const FIXES = [NEXT_PROJECT_OVERFLOW, GOOGLE_ANALYTICS, HIDE_CASES, HIDE_IN_QUERIES, NOINDEX_HIDDEN, HAGRID_TEXT];
+const FIXES = [NEXT_PROJECT_OVERFLOW, GOOGLE_ANALYTICS, HIDE_CASES, HIDE_IN_QUERIES, HIDE_ON_HOME, NOINDEX_HIDDEN, HAGRID_TEXT];
 
 /**
  * Карта сайта: записи скрытых кейсов убираются. Поисковикам незачем знать
