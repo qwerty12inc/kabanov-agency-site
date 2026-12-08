@@ -1,0 +1,98 @@
+/* Кейсы, где вместо главной картинки идёт «лента» баннеров: три колонки бесконечно едут вверх.
+   Лента кладётся поверх картинки (она остаётся в HTML — для поисковиков и как заставка).
+   Геометрия взята из макета 1200×1500: left/width колонок, зазор и стартовый сдвиг — в его пикселях.
+   wide — раскладка для широкого экрана (блок там 16:9): те же колонки повторяются repeat раз в ряд,
+   повтор сдвинут на полкруга, чтобы одинаковые баннеры не стояли рядом; margin и gapX — поля и зазор между колонками.
+   phoneRatio — пропорции блока на телефоне (до 810px); на широком экране блок остаётся как у картинки.
+   Плитки лежат в dir как <колонка><номер>.webp; tiles — их размеры [ширина, высота] по порядку. */
+(() => {
+  const GRIDS = {
+    'yango-banners': {
+      dir: '/assets/images/yango-grid.b28863ce/', phoneRatio: '1200 / 1500', wide: { repeat: 2, margin: 66.78, gapX: 34 }, frame: 1200, bg: '#c2c2c2', period: 32, radius: 21.9,
+      cols: [
+        { id: 'l', left: 66.78, width: 353.655, gap: 33.487, start: 123,
+          tiles: [[707, 364], [707, 872], [707, 370], [707, 882], [707, 372], [707, 882], [707, 374], [707, 880], [707, 368], [707, 882], [707, 398], [707, 885]] },
+        { id: 'c', left: 454.62, width: 291.468, gap: 35.458, start: 138,
+          tiles: Array.from({ length: 12 }, () => [583, 583]) },
+        { id: 'r', left: 779.17, width: 353.655, gap: 33.487, start: 123,
+          tiles: [[707, 880], [707, 374], [707, 880], [707, 376], [707, 880], [707, 374], [707, 880], [707, 374], [707, 880], [707, 374], [707, 880], [707, 374]] },
+      ],
+    },
+  };
+  const CSS = `
+[data-case-grid]{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;container-type:inline-size}
+[data-case-grid] .cg-col{position:absolute;top:0}
+[data-case-grid] .cg-track{display:flex;flex-direction:column;will-change:transform;animation:cg-up linear infinite}
+[data-case-grid] img{display:block;width:100%;height:auto;border-radius:12px}
+@keyframes cg-up{to{transform:translate3d(0,-50%,0)}}
+@media (prefers-reduced-motion:reduce){[data-case-grid] .cg-track{animation-play-state:paused}}`;
+  const pct = (a, b) => (a / b * 100).toFixed(4) + '%';
+  const layout = (g, wide) => {
+    if (!wide || !g.wide) return { frame: g.frame, cols: g.cols.map((c) => ({ ...c, shift: 0 })) };
+    const cols = []; let x = g.wide.margin;
+    for (let r = 0; r < g.wide.repeat; r++) for (const c of g.cols) {
+      cols.push({ ...c, left: x, shift: r / g.wide.repeat }); x += c.width + g.wide.gapX;
+    }
+    return { frame: x - g.wide.gapX + g.wide.margin, cols };
+  };
+  const build = (key, g, wide) => {
+    const root = document.createElement('div');
+    root.dataset.caseGrid = key; root.setAttribute('aria-hidden', 'true'); root.style.background = g.bg;
+    const lay = layout(g, wide);
+    g = { ...g, frame: lay.frame };
+    for (const c of lay.cols) {
+      const col = document.createElement('div'); col.className = 'cg-col';
+      col.style.left = pct(c.left, g.frame); col.style.width = pct(c.width, g.frame);
+      const track = document.createElement('div'); track.className = 'cg-track';
+      // высота одного набора в пикселях макета — от неё считаем, с какого места начать
+      const len = c.tiles.reduce((s, [w, h]) => s + c.width * h / w + c.gap, 0);
+      track.style.animationDuration = g.period + 's';
+      track.style.animationDelay = (-(((len - c.start) / len + c.shift) % 1) * g.period).toFixed(3) + 's';
+      for (let rep = 0; rep < 2; rep++) c.tiles.forEach(([w, h], i) => {
+        const img = document.createElement('img');
+        img.alt = ''; img.decoding = 'async'; img.width = w; img.height = h;
+        img.src = g.dir + c.id + String(i + 1).padStart(2, '0') + '.webp';
+        img.style.marginBottom = pct(c.gap, c.width);          // проценты у margin считаются от ширины колонки
+        img.style.borderRadius = (g.radius / g.frame * 100).toFixed(3) + 'cqw';
+        track.appendChild(img);
+      });
+      col.appendChild(track); root.appendChild(col);
+    }
+    return root;
+  };
+  const clear = (box) => {
+    const old = box.querySelector('[data-case-grid]');
+    if (!old) return;
+    old.remove(); shape(box, '');
+  };
+  // Пропорции блока задаёт сам сайт (строчным стилем), поэтому свои ставим поверх и возвращаем как было.
+  const shape = (box, ratio) => {
+    if ((box.dataset.cgRatio || '') === ratio) return;
+    if (!('cgRatio' in box.dataset)) { box.dataset.cgWas = box.style.aspectRatio + '|' + box.style.height; }
+    if (ratio) { box.dataset.cgRatio = ratio; box.style.aspectRatio = ratio; box.style.height = 'auto'; }
+    else {
+      const [ar, h] = (box.dataset.cgWas || '|').split('|');
+      box.style.aspectRatio = ar; box.style.height = h; delete box.dataset.cgRatio; delete box.dataset.cgWas;
+    }
+  };
+  const phone = matchMedia('(max-width: 809.98px)');
+  const tick = () => {
+    const m = location.pathname.match(/\/projects\/([^/]+)\/?$/);
+    const g = m && GRIDS[m[1]];
+    document.querySelectorAll('[data-framer-name="Project Image"]').forEach((box) => {
+      const cur = box.querySelector('[data-case-grid]');
+      if (!g) return clear(box);                        // другой кейс в том же блоке (переход без перезагрузки)
+      const ratio = phone.matches && g.phoneRatio || '';
+      const key = m[1] + (phone.matches ? ':phone' : ':wide');
+      if (cur && cur.dataset.caseGrid === key) return shape(box, ratio);
+      clear(box);
+      if (!box.offsetParent) return;
+      shape(box, ratio);
+      if (!document.getElementById('case-grid-css')) {
+        const st = document.createElement('style'); st.id = 'case-grid-css'; st.textContent = CSS; document.head.appendChild(st);
+      }
+      box.appendChild(build(key, g, !phone.matches));
+    });
+  };
+  tick(); setInterval(tick, 500);
+})();
