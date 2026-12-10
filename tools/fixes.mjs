@@ -100,6 +100,16 @@ gtag('config','G-S4XYP0N8G7');
 };
 
 /**
+ * Главная на телефоне: иконка-мегафон слева от заголовка стояла на 49px от края
+ * и наезжала на первую букву («Дизайн»). Сдвигаем к краю экрана.
+ */
+const HERO_ICON_LEFT = {
+  name: 'главная, телефон: мегафон левее заголовка',
+  needle: 'framer-nsw4mr-container',
+  css: `@media (max-width:809.98px){html .framer-z1Ig2 .framer-nsw4mr-container{left:4px}}`,
+};
+
+/**
  * Правка 3. Скрытые кейсы.
  *
  * «Скрыть» здесь значит «убрать из витрины», а не «удалить»: кейса нет ни в
@@ -214,7 +224,7 @@ const HAGRID_TEXT = {
   ).join('\n'),
 };
 
-const FIXES = [NEXT_PROJECT_OVERFLOW, GOOGLE_ANALYTICS, HIDE_CASES, HIDE_IN_QUERIES, HIDE_ON_HOME, NOINDEX_HIDDEN, HAGRID_TEXT];
+const FIXES = [NEXT_PROJECT_OVERFLOW, GOOGLE_ANALYTICS, HIDE_CASES, HIDE_IN_QUERIES, HIDE_ON_HOME, NOINDEX_HIDDEN, HAGRID_TEXT, HERO_ICON_LEFT];
 
 /**
  * Карта сайта: записи скрытых кейсов убираются. Поисковикам незачем знать
