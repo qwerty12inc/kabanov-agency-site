@@ -6,6 +6,11 @@
   /web-projects/vk-shops         — только десктопная вёрстка (вариант desktop)
   /web-projects/vk-shops-mobile  — только мобильная вёрстка (вариант mobile)
 
+Копии от 14.12.2026 (ветка redesign-2026-20261214: новые экраны в шапке, видео в блоке подкаста):
+
+  /web-projects/vk-shops_20261214         — вариант desktop_20261214
+  /web-projects/vk-shops-mobile_20261214  — вариант mobile_20261214
+
 Адаптивность в обеих выключена нарочно: клиент ещё не передал макеты телефона и планшета,
 поэтому десктоп и мобильную показываем раздельно. Когда вёрстка будет сверена с макетами —
 собрать одну папку вариантом adaptive.
@@ -41,6 +46,8 @@ VARIANTS = {
     'desktop': 'vk-shops',
     'mobile': 'vk-shops-mobile',
     'adaptive': 'vk-shops',
+    'desktop_20261214': 'vk-shops_20261214',
+    'mobile_20261214': 'vk-shops-mobile_20261214',
 }
 NEVER = '@media (min-width:99999px)'
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,11 +82,12 @@ def main():
             removed += f.stat().st_size
             f.unlink()
 
-    # --- JS: пути картинок из public/
+    # --- JS: пути картинок и видео из public/
     for js in dest.glob('assets/*.js'):
         s = js.read_text(encoding='utf-8')
         s = sub(s, r'(["`])/img/', rf'\1{base}/img/')
         s = s.replace(' /img/', f' {base}/img/')  # второй адрес внутри srcset
+        s = re.sub(r'(["`])/video/', rf'\1{base}/video/', s)
         js.write_text(s, encoding='utf-8')
 
     # --- HTML
@@ -90,7 +98,7 @@ def main():
     s = sub(s, r'<script>\s*\(function \(\) \{\s*var params = new URLSearchParams.*?</script>\s*', '', flags=re.S)
     s = sub(s, r'<script[^>]*>\s*var _tmr = window\._tmr.*?</script>\s*', '', flags=re.S)
     s = sub(s, r'<noscript>\s*<div>\s*<img src="https://mytopf\.com.*?</noscript>\s*', '', expect_min=0, flags=re.S)
-    if variant == 'desktop':
+    if variant.startswith('desktop'):
         s = sub(s, r'<meta name="viewport" content="[^"]*"\s*/?>',
                 f'<meta name="viewport" content="width={DESKTOP_VIEWPORT}" />')
     still = [c for c in ('mytopf', 'landings_api', '_tmr') if c in s]
@@ -101,12 +109,12 @@ def main():
     # --- CSS: фиксируем вёрстку
     for css in dest.glob('assets/*.css'):
         s = css.read_text(encoding='utf-8')
-        if variant == 'desktop':
+        if variant.startswith('desktop'):
             # десктопные правила действуют на любой ширине
             s = sub(s, rf'@media \(min-width: ?{DESKTOP_MIN_WIDTH}px\)', '@media (min-width:0px)', expect_min=10)
             # окно браузера уже десктопного минимума — горизонтальная прокрутка вместо сломанной вёрстки
             s += f'\nbody{{min-width:{DESKTOP_MIN_WIDTH}px}}\n'
-        elif variant == 'mobile':
+        elif variant.startswith('mobile'):
             # десктопные и планшетные правила не действуют никогда
             s = sub(s, r'@media \(min-width: ?(?:\d{3,4})px\)', NEVER, expect_min=10)
             # на большом экране мобильная страница — колонка шириной с телефон по центру;
@@ -116,9 +124,9 @@ def main():
                   f'\nbody{{max-width:{MOBILE_COLUMN}px;margin:0 auto;box-shadow:0 0 40px rgba(0,0,0,.12)}}\n')
         css.write_text(s, encoding='utf-8')
 
-    left = [p.name for p in dest.glob('assets/*.js') if re.search(r'["`]/img/', p.read_text(encoding='utf-8'))]
+    left = [p.name for p in dest.glob('assets/*.js') if re.search(r'["`]/(img|video)/', p.read_text(encoding='utf-8'))]
     if left:
-        sys.exit(f'остались пути /img/ без папки: {left}')
+        sys.exit(f'остались пути /img/ или /video/ без папки: {left}')
     print(f'готово: {dest.relative_to(ROOT)}, вариант {variant}, удалено дублей шрифтов {removed / 1e6:.1f} МБ')
 
 
