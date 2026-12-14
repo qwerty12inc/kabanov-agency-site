@@ -4,14 +4,15 @@
 Четыре страницы:
   /web-projects/vk-authors/hub          хаб
   /web-projects/vk-authors/profile      авторам профилей
+  /web-projects/vk-authors/profile_20261214  авторам профилей, новые экраны сторис, ленты, мессенджера и постов (макет 14.12.2026)
   /web-projects/vk-authors/cases        кейсы
   /web-projects/vk-authors/cases_20261214  кейсы, новая вёрстка по макету 14.12.2026
   /web-projects/vk-authors/communities  авторам сообществ (база знаний)
 
 Исходники: GitLab kabanovagency/vk/authors2026, ветка staging (хаб, профиль, кейсы)
 и kabanovagency/vk/knowledge, ветка main (сообщества). В обоих должны стоять зависимости:
-`npm ci` в корне, а в authors2026 ещё в src/landings/hub, src/landings/cases и src/landings/cases_20261214
-(ветка cases-20261214, пока её не слили в staging).
+`npm ci` в корне, а в authors2026 ещё в src/landings/hub, src/landings/cases и src/landings/cases_20261214;
+новые страницы *_20261214 — в ветке profile-screens-20261214 (cases_20261214 и profile_20261214), пока её не слили в staging.
 
     python3 tools/showcase-vk-authors.py <папка authors2026> <папка knowledge>
 
@@ -96,6 +97,7 @@ def main():
 
     pages = {
         'profile': authors,
+        'profile_20261214': authors / 'src' / 'landings' / 'profile_20261214',
         'hub': authors / 'src' / 'landings' / 'hub',
         'cases': authors / 'src' / 'landings' / 'cases',
         'cases_20261214': authors / 'src' / 'landings' / 'cases_20261214',
@@ -124,7 +126,7 @@ def main():
     <title>Лендинги для авторов ВКонтакте</title>
   </head>
   <body>
-    <p><a href="{BASE}/hub">Хаб</a> · <a href="{BASE}/profile">Авторам профилей</a> · <a href="{BASE}/communities">Авторам сообществ</a> · <a href="{BASE}/cases">Кейсы</a> · <a href="{BASE}/cases_20261214">Кейсы, новая вёрстка</a></p>
+    <p><a href="{BASE}/hub">Хаб</a> · <a href="{BASE}/profile">Авторам профилей</a> · <a href="{BASE}/profile_20261214">Авторам профилей, новые экраны</a> · <a href="{BASE}/communities">Авторам сообществ</a> · <a href="{BASE}/cases">Кейсы</a> · <a href="{BASE}/cases_20261214">Кейсы, новая вёрстка</a></p>
   </body>
 </html>
 ''', encoding='utf-8')
